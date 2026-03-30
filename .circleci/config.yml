@@ -1,0 +1,60 @@
+version: 2.1
+
+jobs:
+  build-x64:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    steps:
+      - run:
+          name: Runner Info
+          command: |
+            lscpu
+            free -h
+            df -h
+      - checkout
+      - run:
+          name: Init submodule
+          command: git submodule update --init --recursive
+      - run:
+          name: Determine upstream SHA
+          command: echo "export UPSTREAM_SHA=$(cd upstream && git rev-parse HEAD)" >> "$BASH_ENV"
+      - run:
+          name: Build Docker image
+          command: |
+            docker buildx create --use
+            docker buildx build \
+              --build-arg BUILDKIT_CONTEXT_KEEP_GIT_DIR=1 \
+              "https://github.com/PostHog/posthog.git#${UPSTREAM_SHA}"
+
+  build-arm:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: arm.large
+    steps:
+      - run:
+          name: Runner Info
+          command: |
+            lscpu
+            free -h
+            df -h
+      - checkout
+      - run:
+          name: Init submodule
+          command: git submodule update --init --recursive
+      - run:
+          name: Determine upstream SHA
+          command: echo "export UPSTREAM_SHA=$(cd upstream && git rev-parse HEAD)" >> "$BASH_ENV"
+      - run:
+          name: Build Docker image
+          command: |
+            docker buildx create --use
+            docker buildx build \
+              --build-arg BUILDKIT_CONTEXT_KEEP_GIT_DIR=1 \
+              "https://github.com/PostHog/posthog.git#${UPSTREAM_SHA}"
+
+workflows:
+  benchmark:
+    jobs:
+      - build-x64
+      - build-arm
